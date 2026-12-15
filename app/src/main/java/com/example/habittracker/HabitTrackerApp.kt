@@ -1,41 +1,59 @@
 package com.example.habittracker
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.example.habittracker.domain.repository.HabitRepository
+import com.example.habittracker.presentation.archive.ArchivedHabitsScreen
+import com.example.habittracker.presentation.habit_detailed.HabitDetailScreen
+import com.example.habittracker.presentation.habits.HabitListScreen
 
 @Composable
-fun HabitTrackerApp() {
-    Scaffold(
-        modifier = Modifier.fillMaxSize()
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = "Habit Tracker",
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold
-            )
+fun HabitTrackerApp(
+    repository: HabitRepository
+) {
+    val navController = rememberNavController()
 
-            Text(
-                text = "Your habits, your progress",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+    NavHost(
+        navController = navController,
+        startDestination = "habits"
+    ) {
+        composable("habits") {
+            HabitListScreen(
+                repository = repository,
+                onHabitClick = { habitId ->
+                    navController.navigate("habit/$habitId")
+                },
+                onArchiveClick = {
+                    navController.navigate("archive")
+                }
+            )
+        }
+
+        composable(
+            route = "habit/{habitId}",
+            arguments = listOf(
+                navArgument("habitId") {
+                    type = NavType.LongType
+                }
+            )
+        ) { backStackEntry ->
+            val habitId = backStackEntry.arguments?.getLong("habitId") ?: return@composable
+
+            HabitDetailScreen(
+                habitId = habitId,
+                repository = repository,
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable("archive") {
+            ArchivedHabitsScreen(
+                repository = repository,
+                onBack = { navController.popBackStack() }
             )
         }
     }

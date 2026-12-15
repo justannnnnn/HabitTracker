@@ -20,6 +20,9 @@ interface HabitCompletionDao {
         habitId: Long
     ): Flow<List<HabitCompletionEntity>>
 
+    @Query("SELECT * FROM habit_completions ORDER BY dateEpochDay DESC")
+    fun observeAllCompletions(): Flow<List<HabitCompletionEntity>>
+
     @Query(
         """
         SELECT * FROM habit_completions
