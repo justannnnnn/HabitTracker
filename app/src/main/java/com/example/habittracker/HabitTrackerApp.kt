@@ -1,6 +1,7 @@
 package com.example.habittracker
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -20,9 +21,20 @@ import com.example.habittracker.presentation.statistics.StatsScreen
 
 @Composable
 fun HabitTrackerApp(
-    repository: HabitRepository
+    repository: HabitRepository,
+    openHabitId: Long?,
+    onHabitIntentHandled: () -> Unit
 ) {
     val navController = rememberNavController()
+
+    LaunchedEffect(openHabitId) {
+        openHabitId?.let { habitId ->
+            navController.navigate("habit/$habitId") {
+                launchSingleTop = true
+            }
+            onHabitIntentHandled()
+        }
+    }
 
     NavHost(
         navController = navController,

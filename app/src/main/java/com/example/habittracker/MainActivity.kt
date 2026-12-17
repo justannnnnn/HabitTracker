@@ -3,7 +3,6 @@ package com.example.habittracker
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -12,11 +11,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.ContextCompat
-import com.example.habittracker.ui.theme.HabitTrackerTheme
 import androidx.core.net.toUri
+import com.example.habittracker.ui.theme.HabitTrackerTheme
 
 class MainActivity : ComponentActivity() {
+    private val pendingHabitId = mutableStateOf<Long?>(null)
+
     private val notificationPermissionLauncher =
         registerForActivityResult(
             ActivityResultContracts.RequestPermission()
@@ -28,17 +30,40 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        handleHabitIntent(intent)
+
         val repository = (application as HabitTrackerApplication)
             .container
             .habitRepository
 
         setContent {
             HabitTrackerTheme {
-                HabitTrackerApp(repository = repository)
+                HabitTrackerApp(
+                    repository = repository,
+                    openHabitId = pendingHabitId.value,
+                    onHabitIntentHandled = {
+                        pendingHabitId.value = null
+                    }
+                )
             }
         }
 
         requestNotificationPermission()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleHabitIntent(intent)
+    }
+
+    private fun handleHabitIntent(intent: Intent?) {
+        val habitId = intent?.getLongExtra(
+            EXTRA_OPEN_HABIT_ID,
+            -1L
+        ) ?: -1L
+
+        pendingHabitId.value = habitId.takeIf { it != -1L }
     }
 
     private fun requestNotificationPermission() {
@@ -87,5 +112,9 @@ class MainActivity : ComponentActivity() {
                 "Exact alarm permission: ${alarmManager.canScheduleExactAlarms()}"
             )
         }
+    }
+
+    companion object {
+        const val EXTRA_OPEN_HABIT_ID = "extra_open_habit_id"
     }
 }

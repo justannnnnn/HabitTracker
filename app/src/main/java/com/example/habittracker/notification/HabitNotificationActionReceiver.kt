@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import androidx.core.app.NotificationManagerCompat
 import com.example.habittracker.HabitTrackerApplication
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +47,7 @@ class HabitNotificationActionReceiver : BroadcastReceiver() {
                         Log.d(TAG, "Habit $habitId snoozed for 10 minutes")
                     }
                 }
+                NotificationManagerCompat.from(context).cancel(habitId.toInt())
             } catch (exception: Exception) {
                 Log.e(TAG, "Failed to process notification action", exception)
             } finally {

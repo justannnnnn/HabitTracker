@@ -10,6 +10,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.example.habittracker.HabitTrackerApplication
+import com.example.habittracker.MainActivity
 import com.example.habittracker.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -61,6 +62,26 @@ class HabitReminderReceiver : BroadcastReceiver() {
                     context = context,
                     habitId = habitId
                 )
+                val contentIntent = Intent(
+                    context,
+                    MainActivity::class.java
+                ).apply {
+                    flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP
+
+                    putExtra(
+                        MainActivity.EXTRA_OPEN_HABIT_ID,
+                        habitId
+                    )
+                }
+
+                val contentPendingIntent = PendingIntent.getActivity(
+                    context,
+                    habitId.toInt(),
+                    contentIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or
+                            PendingIntent.FLAG_IMMUTABLE
+                )
 
                 val notification = NotificationCompat.Builder(
                     context,
@@ -81,6 +102,7 @@ class HabitReminderReceiver : BroadcastReceiver() {
                         "Отложить на 10 минут",
                         snoozePendingIntent
                     )
+                    .setContentIntent(contentPendingIntent)
                     .build()
 
                 showNotification(
