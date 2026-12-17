@@ -1,6 +1,8 @@
 package com.example.habittracker.presentation.settings
 
 import android.app.TimePickerDialog
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,6 +14,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -20,10 +24,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -41,12 +49,120 @@ fun SettingsScreen(
         factory = SettingsViewModelFactory(
             settingsRepository = appContainer.settingsRepository,
             habitRepository = appContainer.habitRepository,
-            reminderScheduler = appContainer.reminderScheduler
+            reminderScheduler = appContainer.reminderScheduler,
+            backupManager = appContainer.backupManager
         )
     )
 
     val settings by viewModel.settings.collectAsState()
+    val backupInProgress by viewModel.backupInProgress.collectAsState()
+    val backupMessage by viewModel.backupMessage.collectAsState()
+
     val context = LocalContext.current
+
+    var importUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var showImportConfirmation by remember { mutableStateOf(false) }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val outputStream = context.contentResolver
+                    .openOutputStream(uri)
+
+                if (outputStream != null) {
+                    viewModel.exportBackup(outputStream)
+                } else {
+                    android.widget.Toast.makeText(
+                        context,
+                        "Не удалось открыть файл для записи",
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
+                }
+            } catch (exception: Exception) {
+                android.widget.Toast.makeText(
+                    context,
+                    "Не удалось создать файл",
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            importUri = uri
+            showImportConfirmation = true
+        }
+    }
+
+    if (showImportConfirmation) {
+        AlertDialog(
+            onDismissRequest = {
+                showImportConfirmation = false
+                importUri = null
+            },
+            title = {
+                Text("Восстановить данные?")
+            },
+            text = {
+                Text(
+                    "Текущие привычки, история выполнений и настройки " +
+                            "будут заменены данными из резервной копии. " +
+                            "Это действие нельзя отменить."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !backupInProgress,
+                    onClick = {
+                        val uri = importUri
+
+                        showImportConfirmation = false
+                        importUri = null
+
+                        if (uri != null) {
+                            try {
+                                val inputStream = context.contentResolver
+                                    .openInputStream(uri)
+
+                                if (inputStream != null) {
+                                    viewModel.importBackup(inputStream)
+                                } else {
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        "Не удалось открыть файл",
+                                        android.widget.Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                            } catch (exception: Exception) {
+                                android.widget.Toast.makeText(
+                                    context,
+                                    "Не удалось прочитать файл",
+                                    android.widget.Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+                    }
+                ) {
+                    Text("Восстановить")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showImportConfirmation = false
+                        importUri = null
+                    }
+                ) {
+                    Text("Отмена")
+                }
+            }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -68,7 +184,12 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(top = 32.dp, bottom = 16.dp, start = 16.dp, end = 16.dp),
+                .padding(
+                    top = 32.dp,
+                    bottom = 16.dp,
+                    start = 16.dp,
+                    end = 16.dp
+                ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
@@ -151,6 +272,58 @@ fun SettingsScreen(
                             )
                         }
                     }
+                )
+            }
+
+            HorizontalDivider()
+
+            Text(
+                text = "Резервное копирование",
+                style = MaterialTheme.typography.titleLarge
+            )
+
+            Text(
+                text = "Сохраняются привычки, история выполнений и настройки приложения.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Button(
+                onClick = {
+                    viewModel.clearBackupMessage()
+                    exportLauncher.launch("habit_tracker_backup.json")
+                },
+                enabled = !backupInProgress,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Создать резервную копию")
+            }
+
+            Button(
+                onClick = {
+                    viewModel.clearBackupMessage()
+                    importLauncher.launch(
+                        arrayOf("application/json", "text/json")
+                    )
+                },
+                enabled = !backupInProgress,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Восстановить из файла")
+            }
+
+            if (backupInProgress) {
+                Text(
+                    text = "Выполняется операция...",
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            backupMessage?.let { message ->
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }

@@ -52,4 +52,12 @@ interface HabitCompletionDao {
         habitId: Long,
         dateEpochDay: Long
     )
+
+    @Query("DELETE FROM habit_completions")
+    suspend fun deleteAllCompletions()
+
+    @Insert
+    suspend fun insertCompletions(
+        completions: List<HabitCompletionEntity>
+    )
 }

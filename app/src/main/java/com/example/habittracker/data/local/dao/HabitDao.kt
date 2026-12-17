@@ -52,4 +52,10 @@ interface HabitDao {
         isArchived: Boolean,
         updatedAt: Long = System.currentTimeMillis()
     )
+
+    @Query("DELETE FROM habits")
+    suspend fun deleteAllHabits()
+
+    @Insert
+    suspend fun insertHabits(habits: List<HabitEntity>)
 }

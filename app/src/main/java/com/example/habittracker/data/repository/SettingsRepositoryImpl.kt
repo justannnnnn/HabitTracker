@@ -32,7 +32,7 @@ class SettingsRepositoryImpl(
                 quietHoursStart = preferences[PreferencesKeys.QUIET_HOURS_START] ?: (22 * 60),
                 quietHoursEnd = preferences[PreferencesKeys.QUIET_HOURS_END] ?: (8 * 60),
                 dailySummaryEnabled = preferences[PreferencesKeys.DAILY_SUMMARY_ENABLED] ?: false,
-                dailySummaryTime = preferences[PreferencesKeys.DAILY_SUMMARY_TIME] ?: 20 * 60
+                dailySummaryTime = preferences[PreferencesKeys.DAILY_SUMMARY_TIME] ?: (20 * 60)
             )
         }
     }

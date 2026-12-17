@@ -2,6 +2,7 @@ package com.example.habittracker.di
 
 import android.content.Context
 import androidx.room.Room
+import com.example.habittracker.data.backup.HabitBackupManager
 import com.example.habittracker.data.local.HabitDatabase
 import com.example.habittracker.data.repository.HabitRepositoryImpl
 import com.example.habittracker.data.repository.SettingsRepositoryImpl
@@ -28,6 +29,10 @@ class AppContainer(context: Context) {
 
     val reminderScheduler = HabitReminderScheduler(
         context = appContext,
+        settingsRepository = settingsRepository
+    )
+    val backupManager = HabitBackupManager(
+        database = database,
         settingsRepository = settingsRepository
     )
 }
