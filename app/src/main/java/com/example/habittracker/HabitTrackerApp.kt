@@ -10,6 +10,7 @@ import com.example.habittracker.domain.repository.HabitRepository
 import com.example.habittracker.presentation.archive.ArchivedHabitsScreen
 import com.example.habittracker.presentation.habit_detailed.HabitDetailScreen
 import com.example.habittracker.presentation.habits.HabitListScreen
+import com.example.habittracker.presentation.statistics.StatsScreen
 
 @Composable
 fun HabitTrackerApp(
@@ -29,6 +30,9 @@ fun HabitTrackerApp(
                 },
                 onArchiveClick = {
                     navController.navigate("archive")
+                },
+                onStatisticsClick = {
+                    navController.navigate("statistics")
                 }
             )
         }
@@ -52,6 +56,13 @@ fun HabitTrackerApp(
 
         composable("archive") {
             ArchivedHabitsScreen(
+                repository = repository,
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable("statistics") {
+            StatsScreen(
                 repository = repository,
                 onBack = { navController.popBackStack() }
             )

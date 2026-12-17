@@ -32,11 +32,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.habittracker.HabitTrackerApplication
 import com.example.habittracker.domain.model.Habit
 import com.example.habittracker.domain.repository.HabitRepository
+import com.example.habittracker.domain.usecase.calculatePeriodStats
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.Instant
@@ -54,58 +57,16 @@ private val weekDays = listOf(
     "Вс" to 7
 )
 
-private data class HabitPeriodStats(
-    val completed: Int,
-    val planned: Int
-) {
-    val percentage: Int
-        get() = if (planned == 0) 0 else completed * 100 / planned
-}
-
-private fun calculatePeriodStats(
-    habit: Habit,
-    completedDates: Set<LocalDate>,
-    startDate: LocalDate,
-    endDate: LocalDate,
-    today: LocalDate
-): HabitPeriodStats {
-    val createdDate = Instant.ofEpochMilli(habit.createdAt)
-        .atZone(ZoneId.systemDefault())
-        .toLocalDate()
-
-    val actualStart = maxOf(startDate, createdDate)
-    val actualEnd = minOf(endDate, today)
-
-    var planned = 0
-    var completed = 0
-
-    var date = actualStart
-
-    while (!date.isAfter(actualEnd)) {
-        val dayMask = 1 shl (date.dayOfWeek.value - 1)
-
-        if ((habit.daysOfWeekMask and dayMask) != 0) {
-            planned++
-            if (date in completedDates) {
-                completed++
-            }
-        }
-
-        date = date.plusDays(1)
-    }
-
-    return HabitPeriodStats(
-        completed = completed,
-        planned = planned
-    )
-}
-
 @Composable
 fun HabitDetailScreen(
     habitId: Long,
     repository: HabitRepository,
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
+    val reminderScheduler = (context.applicationContext as HabitTrackerApplication)
+            .container.reminderScheduler
+
     var refreshKey by remember { mutableStateOf(0) }
     val coroutineScope = rememberCoroutineScope()
 
@@ -166,16 +127,17 @@ fun HabitDetailScreen(
                         },
                         onSave = { title, description, hour, minute, daysMask ->
                             coroutineScope.launch {
-                                repository.updateHabit(
-                                    habit.copy(
-                                        title = title,
-                                        description = description,
-                                        reminderHour = hour,
-                                        reminderMinute = minute,
-                                        daysOfWeekMask = daysMask,
-                                        updatedAt = System.currentTimeMillis()
-                                    )
+                                val updatedHabit = habit.copy(
+                                    title = title,
+                                    description = description,
+                                    reminderHour = hour,
+                                    reminderMinute = minute,
+                                    daysOfWeekMask = daysMask,
+                                    updatedAt = System.currentTimeMillis()
                                 )
+
+                                repository.updateHabit(updatedHabit)
+                                reminderScheduler.scheduleNextReminder(updatedHabit)
 
                                 isEditing = false
                                 refreshKey++
@@ -206,6 +168,7 @@ fun HabitDetailScreen(
                                             habitId = habit.id,
                                             isArchived = true
                                         )
+                                        reminderScheduler.cancelReminder(habit.id)
                                         showArchiveDialog = false
                                         onBack()
                                     }
@@ -283,17 +246,23 @@ fun HabitDetailScreen(
                 val weekStart = today.with(DayOfWeek.MONDAY)
                 val monthStart = today.withDayOfMonth(1)
 
+                val createdDate = Instant.ofEpochMilli(habit.createdAt)
+                    .atZone(ZoneId.systemDefault())
+                    .toLocalDate()
+
                 val weekStats = calculatePeriodStats(
-                    habit = habit,
+                    daysOfWeekMask = habit.daysOfWeekMask,
                     completedDates = completedDates,
+                    createdDate = createdDate,
                     startDate = weekStart,
                     endDate = today,
                     today = today
                 )
 
                 val monthStats = calculatePeriodStats(
-                    habit = habit,
+                    daysOfWeekMask = habit.daysOfWeekMask,
                     completedDates = completedDates,
+                    createdDate = createdDate,
                     startDate = monthStart,
                     endDate = today,
                     today = today

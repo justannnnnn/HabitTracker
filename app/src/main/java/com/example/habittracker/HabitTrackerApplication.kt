@@ -2,6 +2,7 @@ package com.example.habittracker
 
 import android.app.Application
 import com.example.habittracker.di.AppContainer
+import com.example.habittracker.notification.HabitNotificationHelper
 
 class HabitTrackerApplication : Application() {
     lateinit var container: AppContainer
@@ -9,6 +10,7 @@ class HabitTrackerApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        container = AppContainer(context = applicationContext)
+        container = AppContainer(this)
+        HabitNotificationHelper.createNotificationChannel(this)
     }
 }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -39,6 +40,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.room.util.TableInfo
+import com.example.habittracker.HabitTrackerApplication
 import com.example.habittracker.domain.model.Habit
 import com.example.habittracker.domain.repository.HabitRepository
 
@@ -56,10 +59,16 @@ private val weekDays = listOf(
 fun HabitListScreen(
     repository: HabitRepository,
     onHabitClick: (Long) -> Unit,
-    onArchiveClick: () -> Unit
+    onArchiveClick: () -> Unit,
+    onStatisticsClick: () -> Unit
 ) {
+    val context = LocalContext.current
     val viewModel: HabitListViewModel = viewModel(
-        factory = HabitListViewModelFactory(repository)
+        factory = HabitListViewModelFactory(
+            repository = repository,
+            reminderScheduler = (context.applicationContext as HabitTrackerApplication)
+                .container.reminderScheduler
+        )
     )
 
     val uiState by viewModel.uiState.collectAsState()
@@ -83,20 +92,30 @@ fun HabitListScreen(
                 .padding(paddingValues)
                 .padding(16.dp)
         ) {
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "Мои привычки",
                     style = MaterialTheme.typography.headlineMedium
                 )
 
-                OutlinedButton(
-                    onClick = onArchiveClick
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("Архив")
+                    OutlinedButton(
+                        onClick = onStatisticsClick
+                    ) {
+                        Text("Статистика")
+                    }
+
+                    OutlinedButton(
+                        onClick = onArchiveClick
+                    ) {
+                        Text("Архив")
+                    }
                 }
             }
 

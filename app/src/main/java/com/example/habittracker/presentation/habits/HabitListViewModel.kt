@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.habittracker.domain.model.Habit
 import com.example.habittracker.domain.model.calculateStreak
 import com.example.habittracker.domain.repository.HabitRepository
+import com.example.habittracker.notification.HabitReminderScheduler
 import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,7 +16,8 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 
 class HabitListViewModel(
-    private val repository: HabitRepository
+    private val repository: HabitRepository,
+    private val reminderScheduler: HabitReminderScheduler
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(HabitListUiState())
     val uiState: StateFlow<HabitListUiState> = _uiState.asStateFlow()
@@ -75,6 +77,7 @@ class HabitListViewModel(
         }
     }
 
+
     fun addHabit(
         title: String,
         description: String,
@@ -83,24 +86,27 @@ class HabitListViewModel(
         daysOfWeekMask: Int
     ) {
         if (title.isBlank() || daysOfWeekMask == 0) return
-
         viewModelScope.launch {
             try {
                 val now = System.currentTimeMillis()
 
-                repository.addHabit(
-                    Habit(
-                        id = 0,
-                        title = title.trim(),
-                        description = description.trim(),
-                        reminderHour = reminderHour,
-                        reminderMinute = reminderMinute,
-                        daysOfWeekMask = daysOfWeekMask,
-                        isArchived = false,
-                        createdAt = now,
-                        updatedAt = now
-                    )
+                val habit = Habit(
+                    id = 0,
+                    title = title.trim(),
+                    description = description.trim(),
+                    reminderHour = reminderHour,
+                    reminderMinute = reminderMinute,
+                    daysOfWeekMask = daysOfWeekMask,
+                    isArchived = false,
+                    createdAt = now,
+                    updatedAt = now
                 )
+
+                val newHabitId = repository.addHabit(habit)
+                reminderScheduler.scheduleNextReminder(
+                    habit.copy(id = newHabitId)
+                )
+
             } catch (exception: Exception) {
                 _uiState.value = _uiState.value.copy(
                     error = exception.message ?: "Не удалось сохранить привычку"
@@ -108,6 +114,7 @@ class HabitListViewModel(
             }
         }
     }
+
 
     fun toggleCompletion(habitId: Long) {
         viewModelScope.launch {

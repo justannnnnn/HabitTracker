@@ -5,6 +5,7 @@ import androidx.room.Room
 import com.example.habittracker.data.local.HabitDatabase
 import com.example.habittracker.data.repository.HabitRepositoryImpl
 import com.example.habittracker.domain.repository.HabitRepository
+import com.example.habittracker.notification.HabitReminderScheduler
 
 class AppContainer(context: Context) {
     private val database = Room.databaseBuilder(
@@ -19,4 +20,5 @@ class AppContainer(context: Context) {
         habitDao = habitDao,
         completionDao = habitCompletionDao
     )
+    val reminderScheduler = HabitReminderScheduler(context.applicationContext)
 }
