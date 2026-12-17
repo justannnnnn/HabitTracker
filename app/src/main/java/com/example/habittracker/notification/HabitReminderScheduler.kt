@@ -89,8 +89,8 @@ class HabitReminderScheduler(
     private fun createPendingIntent(
         habitId: Long
     ): PendingIntent? {
-        val intent = Intent(ACTION_REMINDER).apply {
-            setPackage(context.packageName)
+        val intent = Intent(context, HabitReminderReceiver::class.java).apply {
+            action = ACTION_REMINDER
             data = Uri.parse("habit-reminder://habit/$habitId")
             putExtra(EXTRA_HABIT_ID, habitId)
         }
@@ -112,3 +112,4 @@ class HabitReminderScheduler(
         private const val TAG = "HabitReminderScheduler"
     }
 }
+
