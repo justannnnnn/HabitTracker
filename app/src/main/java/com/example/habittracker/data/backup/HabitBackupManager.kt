@@ -18,8 +18,7 @@ class HabitBackupManager(
     private val database: HabitDatabase,
     private val settingsRepository: SettingsRepository
 ) {
-
-    suspend fun exportBackup(outputStream: OutputStream) {
+    suspend fun exportBackup(outputStream: OutputStream) = withContext(Dispatchers.IO) {
         val habits = database.habitDao()
             .observeActiveHabits()
             .first() +
@@ -52,17 +51,12 @@ class HabitBackupManager(
             put("settings", settings.toJson())
         }
 
-        withContext(Dispatchers.IO) {
-            outputStream.write(
-                root.toString(2).toByteArray(Charsets.UTF_8)
-            )
-        }
-        withContext(Dispatchers.IO) {
-            outputStream.flush()
-        }
+        outputStream.write(root.toString(2).toByteArray(Charsets.UTF_8))
+        outputStream.flush()
     }
 
-    suspend fun importBackup(inputStream: InputStream) {
+
+    suspend fun importBackup(inputStream: InputStream) = withContext(Dispatchers.IO) {
         val json = inputStream
             .bufferedReader(Charsets.UTF_8)
             .use { it.readText() }
