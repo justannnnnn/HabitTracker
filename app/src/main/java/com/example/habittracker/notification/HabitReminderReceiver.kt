@@ -1,9 +1,11 @@
 package com.example.habittracker.notification
 
 import android.annotation.SuppressLint
+import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -51,19 +53,34 @@ class HabitReminderReceiver : BroadcastReceiver() {
 
                 if (!notificationManager.areNotificationsEnabled()) return@launch
 
+                val completePendingIntent = createCompletePendingIntent(
+                    context = context,
+                    habitId = habitId
+                )
+                val snoozePendingIntent = createSnoozePendingIntent(
+                    context = context,
+                    habitId = habitId
+                )
+
                 val notification = NotificationCompat.Builder(
                     context,
                     HabitNotificationHelper.CHANNEL_ID
                 )
                     .setSmallIcon(R.drawable.ic_launcher_foreground)
                     .setContentTitle(habit.title)
-                    .setContentText(
-                        habit.description.ifBlank {
-                            "Время выполнить привычку!"
-                        }
-                    )
+                    .setContentText(habit.description.ifBlank { "Время выполнить привычку!" })
                     .setPriority(NotificationCompat.PRIORITY_HIGH)
                     .setAutoCancel(true)
+                    .addAction(
+                        0,
+                        "Выполнено",
+                        completePendingIntent
+                    )
+                    .addAction(
+                        0,
+                        "Отложить на 10 минут",
+                        snoozePendingIntent
+                    )
                     .build()
 
                 showNotification(
@@ -82,6 +99,49 @@ class HabitReminderReceiver : BroadcastReceiver() {
                 pendingResult.finish()
             }
         }
+    }
+
+    private fun createCompletePendingIntent(
+        context: Context,
+        habitId: Long
+    ): PendingIntent {
+        val intent = Intent(
+            context,
+            HabitNotificationActionReceiver::class.java
+        ).apply {
+            action = HabitNotificationActionReceiver.ACTION_COMPLETE
+            data = Uri.parse("habit-complete://habit/$habitId")
+            putExtra(HabitReminderScheduler.EXTRA_HABIT_ID, habitId)
+        }
+
+        return PendingIntent.getBroadcast(
+            context,
+            habitId.toInt(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun createSnoozePendingIntent(
+        context: Context,
+        habitId: Long
+    ): PendingIntent {
+        val intent = Intent(
+            context,
+            HabitNotificationActionReceiver::class.java
+        ).apply {
+            action = HabitNotificationActionReceiver.ACTION_SNOOZE
+            data = Uri.parse("habit-snooze://habit/$habitId")
+            putExtra(HabitReminderScheduler.EXTRA_HABIT_ID, habitId)
+        }
+
+        return PendingIntent.getBroadcast(
+            context,
+            habitId.toInt() + 100_000,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or
+                    PendingIntent.FLAG_IMMUTABLE
+        )
     }
 
     @SuppressLint("MissingPermission")

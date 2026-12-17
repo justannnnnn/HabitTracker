@@ -81,6 +81,33 @@ class HabitReminderScheduler(
         ) != null
     }
 
+    @SuppressLint("ScheduleExactAlarm")
+    fun snoozeReminder(habitId: Long) {
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            !alarmManager.canScheduleExactAlarms()
+        ) {
+            Log.e(TAG, "Exact alarm permission is not granted")
+            return
+        }
+
+        val triggerAtMillis = System.currentTimeMillis() + 10 * 60 * 1000L
+
+        val pendingIntent = createPendingIntent(habitId) ?: return
+
+        try {
+            alarmManager.setExactAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                triggerAtMillis,
+                pendingIntent
+            )
+
+            Log.d(TAG, "Reminder snoozed for habit $habitId")
+        } catch (exception: SecurityException) {
+            Log.e(TAG, "Failed to snooze reminder", exception)
+        }
+    }
+
     private fun createPendingIntent(
         habitId: Long,
         flags: Int = PendingIntent.FLAG_UPDATE_CURRENT or

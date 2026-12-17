@@ -47,6 +47,10 @@
             </intent-filter>
 
         </receiver>
-    </application>
 
+        <receiver
+            android:name=".notification.HabitNotificationActionReceiver"
+            android:enabled="true"
+            android:exported="false" />
+    </application>
 </manifest>
