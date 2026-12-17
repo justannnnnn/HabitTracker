@@ -1,30 +1,32 @@
 package com.example.habittracker
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.example.habittracker.ui.theme.HabitTrackerTheme
+import androidx.core.net.toUri
 
 class MainActivity : ComponentActivity() {
     private val notificationPermissionLauncher =
         registerForActivityResult(
             ActivityResultContracts.RequestPermission()
-        ) { isGranted ->
-            // Пока ничего дополнительно делать не нужно.
-            // Позже добавим обработку отказа.
+        ) {
+            requestExactAlarmPermission()
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-
-        requestNotificationPermission()
 
         val repository = (application as HabitTrackerApplication)
             .container
@@ -35,6 +37,8 @@ class MainActivity : ComponentActivity() {
                 HabitTrackerApp(repository = repository)
             }
         }
+
+        requestNotificationPermission()
     }
 
     private fun requestNotificationPermission() {
@@ -48,7 +52,40 @@ class MainActivity : ComponentActivity() {
 
             if (!isGranted) {
                 notificationPermissionLauncher.launch(permission)
+                return
             }
+        }
+
+        requestExactAlarmPermission()
+    }
+
+    private fun requestExactAlarmPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val alarmManager = getSystemService(ALARM_SERVICE)
+                    as android.app.AlarmManager
+
+            if (!alarmManager.canScheduleExactAlarms()) {
+                val intent = Intent(
+                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                    "package:$packageName".toUri()
+                )
+
+                startActivity(intent)
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val alarmManager = getSystemService(ALARM_SERVICE)
+                    as android.app.AlarmManager
+
+            Log.d(
+                "MainActivity",
+                "Exact alarm permission: ${alarmManager.canScheduleExactAlarms()}"
+            )
         }
     }
 }
