@@ -1,17 +1,19 @@
 package com.example.habittracker.notification
 
-import android.Manifest
+import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import androidx.annotation.RequiresPermission
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import com.example.habittracker.HabitTrackerApplication
 import com.example.habittracker.R
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class HabitReminderReceiver : BroadcastReceiver() {
-
-    @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != HabitReminderScheduler.ACTION_REMINDER) {
             return
@@ -24,17 +26,70 @@ class HabitReminderReceiver : BroadcastReceiver() {
 
         if (habitId == -1L) return
 
-        val notification = NotificationCompat.Builder(
-            context,
-            HabitNotificationHelper.CHANNEL_ID
-        )
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("Время для привычки!")
-            .setContentText("Не забудь выполнить запланированную привычку")
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
-            .build()
+        val pendingResult = goAsync()
 
-        NotificationManagerCompat.from(context).notify(habitId.toInt(), notification)
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val application = context.applicationContext
+                        as HabitTrackerApplication
+
+                val container = application.container
+                val habit = container.habitRepository.getHabitById(habitId)
+
+                // Привычка могла быть удалена или архивирована.
+                if (habit == null || habit.isArchived) {
+                    return@launch
+                }
+
+                // Планируем следующее напоминание.
+                container.reminderScheduler.scheduleNextReminder(habit)
+
+                // Если уведомления запрещены, будильник всё равно
+                // будет запланирован на следующий раз.
+                val notificationManager =
+                    NotificationManagerCompat.from(context)
+
+                if (!notificationManager.areNotificationsEnabled()) return@launch
+
+                val notification = NotificationCompat.Builder(
+                    context,
+                    HabitNotificationHelper.CHANNEL_ID
+                )
+                    .setSmallIcon(R.drawable.ic_launcher_foreground)
+                    .setContentTitle(habit.title)
+                    .setContentText(
+                        habit.description.ifBlank {
+                            "Время выполнить привычку!"
+                        }
+                    )
+                    .setPriority(NotificationCompat.PRIORITY_HIGH)
+                    .setAutoCancel(true)
+                    .build()
+
+                showNotification(
+                    notificationManager,
+                    habitId.toInt(),
+                    notification
+                )
+
+            } catch (exception: Exception) {
+                Log.e(
+                    "HabitReminderReceiver",
+                    "Не удалось обработать напоминание",
+                    exception
+                )
+            } finally {
+                pendingResult.finish()
+            }
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun showNotification(
+        notificationManager: NotificationManagerCompat,
+        notificationId: Int,
+        notification: android.app.Notification
+    ) {
+        notificationManager.notify(notificationId, notification)
     }
 }
