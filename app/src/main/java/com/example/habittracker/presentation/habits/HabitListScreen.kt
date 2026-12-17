@@ -118,12 +118,15 @@ fun HabitListScreen(
                     ) {
                         Text("Архив")
                     }
+                }
 
-                    OutlinedButton(
-                        onClick = onReminderDebugClick
-                    ) {
-                        Text("Отладка")
-                    }
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onReminderDebugClick
+                ) {
+                    Text("Отладка")
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
