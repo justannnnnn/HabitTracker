@@ -7,7 +7,8 @@ data class ReminderDebugItem(
     val reminderHour: Int,
     val reminderMinute: Int,
     val isArchived: Boolean,
-    val nextReminder: String?
+    val nextReminder: String?,
+    val isScheduled: Boolean
 )
 
 data class ReminderDebugUiState(

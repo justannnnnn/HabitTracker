@@ -60,7 +60,8 @@ fun HabitListScreen(
     repository: HabitRepository,
     onHabitClick: (Long) -> Unit,
     onArchiveClick: () -> Unit,
-    onStatisticsClick: () -> Unit
+    onStatisticsClick: () -> Unit,
+    onReminderDebugClick: () -> Unit
 ) {
     val context = LocalContext.current
     val viewModel: HabitListViewModel = viewModel(
@@ -115,6 +116,12 @@ fun HabitListScreen(
                         onClick = onArchiveClick
                     ) {
                         Text("Архив")
+                    }
+
+                    OutlinedButton(
+                        onClick = onReminderDebugClick
+                    ) {
+                        Text("Отладка")
                     }
                 }
             }

@@ -73,8 +73,18 @@ class HabitReminderScheduler(
         pendingIntent.cancel()
     }
 
+    fun hasScheduledReminder(habitId: Long): Boolean {
+        return createPendingIntent(
+            habitId = habitId,
+            flags = PendingIntent.FLAG_NO_CREATE or
+                    PendingIntent.FLAG_IMMUTABLE
+        ) != null
+    }
+
     private fun createPendingIntent(
-        habitId: Long
+        habitId: Long,
+        flags: Int = PendingIntent.FLAG_UPDATE_CURRENT or
+                PendingIntent.FLAG_IMMUTABLE
     ): PendingIntent? {
         val intent = Intent(context, HabitReminderReceiver::class.java).apply {
             action = ACTION_REMINDER
@@ -86,8 +96,7 @@ class HabitReminderScheduler(
             context,
             habitId.toInt(),
             intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or
-                    PendingIntent.FLAG_IMMUTABLE
+            flags
         )
     }
 

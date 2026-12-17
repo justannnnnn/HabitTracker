@@ -1,6 +1,10 @@
 package com.example.habittracker
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -10,6 +14,8 @@ import com.example.habittracker.domain.repository.HabitRepository
 import com.example.habittracker.presentation.archive.ArchivedHabitsScreen
 import com.example.habittracker.presentation.habit_detailed.HabitDetailScreen
 import com.example.habittracker.presentation.habits.HabitListScreen
+import com.example.habittracker.presentation.reminders.ReminderDebugScreen
+import com.example.habittracker.presentation.reminders.ReminderDebugViewModel
 import com.example.habittracker.presentation.statistics.StatsScreen
 
 @Composable
@@ -33,6 +39,9 @@ fun HabitTrackerApp(
                 },
                 onStatisticsClick = {
                     navController.navigate("statistics")
+                },
+                onReminderDebugClick = {
+                    navController.navigate("reminder_debug")
                 }
             )
         }
@@ -65,6 +74,34 @@ fun HabitTrackerApp(
             StatsScreen(
                 repository = repository,
                 onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable("reminder_debug") {
+            val context = LocalContext.current
+            val application = context.applicationContext as HabitTrackerApplication
+            val reminderDebugViewModel: ReminderDebugViewModel = viewModel(
+                factory = object : ViewModelProvider.Factory {
+                    override fun <T : ViewModel> create(
+                        modelClass: Class<T>
+                    ): T {
+                        if (modelClass.isAssignableFrom(ReminderDebugViewModel::class.java)) {
+                            @Suppress("UNCHECKED_CAST")
+                            return ReminderDebugViewModel(
+                                repository = repository,
+                                reminderScheduler = application.container.reminderScheduler
+                            ) as T
+                        }
+
+                        throw IllegalArgumentException(
+                            "Unknown ViewModel class: ${modelClass.name}"
+                        )
+                    }
+                }
+            )
+
+            ReminderDebugScreen(
+                viewModel = reminderDebugViewModel
             )
         }
     }
