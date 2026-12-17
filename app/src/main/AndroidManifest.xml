@@ -53,5 +53,10 @@
             android:name=".notification.HabitNotificationActionReceiver"
             android:enabled="true"
             android:exported="false" />
+
+        <receiver
+            android:name=".notification.HabitDailySummaryReceiver"
+            android:enabled="true"
+            android:exported="false" />
     </application>
 </manifest>

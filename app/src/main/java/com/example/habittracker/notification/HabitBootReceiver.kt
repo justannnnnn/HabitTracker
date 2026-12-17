@@ -28,22 +28,19 @@ class HabitBootReceiver : BroadcastReceiver() {
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val application = context.applicationContext
-                        as HabitTrackerApplication
-
+                val application = context.applicationContext as HabitTrackerApplication
                 val container = application.container
-
                 val habits = container.habitRepository
                     .observeActiveHabits()
                     .first()
 
-                habits.forEach { habit ->
-                    container.reminderScheduler
-                        .scheduleNextReminder(habit)
-                }
+                container.reminderScheduler.rescheduleAllReminders(habits)
+                container.reminderScheduler.scheduleDailySummary()
 
-                Log.d(TAG, "Restored reminders for ${habits.size} habits")
-
+                Log.d(
+                    TAG,
+                    "Restored reminders for ${habits.size} habits and daily summary"
+                )
             } catch (exception: Exception) {
                 Log.e(TAG, "Failed to restore reminders", exception)
             } finally {

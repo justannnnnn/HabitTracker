@@ -17,6 +17,7 @@ import com.example.habittracker.presentation.habit_detailed.HabitDetailScreen
 import com.example.habittracker.presentation.habits.HabitListScreen
 import com.example.habittracker.presentation.reminders.ReminderDebugScreen
 import com.example.habittracker.presentation.reminders.ReminderDebugViewModel
+import com.example.habittracker.presentation.settings.SettingsScreen
 import com.example.habittracker.presentation.statistics.StatsScreen
 
 @Composable
@@ -54,6 +55,9 @@ fun HabitTrackerApp(
                 },
                 onReminderDebugClick = {
                     navController.navigate("reminder_debug")
+                },
+                onSettingsClick = {
+                    navController.navigate("settings")
                 }
             )
         }
@@ -66,51 +70,79 @@ fun HabitTrackerApp(
                 }
             )
         ) { backStackEntry ->
-            val habitId = backStackEntry.arguments?.getLong("habitId") ?: return@composable
+            val habitId =
+                backStackEntry.arguments?.getLong("habitId")
+                    ?: return@composable
 
             HabitDetailScreen(
                 habitId = habitId,
                 repository = repository,
-                onBack = { navController.popBackStack() }
+                onBack = {
+                    navController.popBackStack()
+                }
             )
         }
 
         composable("archive") {
             ArchivedHabitsScreen(
                 repository = repository,
-                onBack = { navController.popBackStack() }
+                onBack = {
+                    navController.popBackStack()
+                }
             )
         }
 
         composable("statistics") {
             StatsScreen(
                 repository = repository,
-                onBack = { navController.popBackStack() }
+                onBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable("settings") {
+            val context = LocalContext.current
+            val application =
+                context.applicationContext as HabitTrackerApplication
+
+            SettingsScreen(
+                appContainer = application.container,
+                onBack = {
+                    navController.popBackStack()
+                }
             )
         }
 
         composable("reminder_debug") {
             val context = LocalContext.current
-            val application = context.applicationContext as HabitTrackerApplication
-            val reminderDebugViewModel: ReminderDebugViewModel = viewModel(
-                factory = object : ViewModelProvider.Factory {
-                    override fun <T : ViewModel> create(
-                        modelClass: Class<T>
-                    ): T {
-                        if (modelClass.isAssignableFrom(ReminderDebugViewModel::class.java)) {
-                            @Suppress("UNCHECKED_CAST")
-                            return ReminderDebugViewModel(
-                                repository = repository,
-                                reminderScheduler = application.container.reminderScheduler
-                            ) as T
-                        }
+            val application =
+                context.applicationContext as HabitTrackerApplication
 
-                        throw IllegalArgumentException(
-                            "Unknown ViewModel class: ${modelClass.name}"
-                        )
+            val reminderDebugViewModel: ReminderDebugViewModel =
+                viewModel(
+                    factory = object : ViewModelProvider.Factory {
+                        override fun <T : ViewModel> create(
+                            modelClass: Class<T>
+                        ): T {
+                            if (modelClass.isAssignableFrom(
+                                    ReminderDebugViewModel::class.java
+                                )
+                            ) {
+                                @Suppress("UNCHECKED_CAST")
+                                return ReminderDebugViewModel(
+                                    repository = repository,
+                                    reminderScheduler =
+                                        application.container.reminderScheduler
+                                ) as T
+                            }
+
+                            throw IllegalArgumentException(
+                                "Unknown ViewModel class: ${modelClass.name}"
+                            )
+                        }
                     }
-                }
-            )
+                )
 
             ReminderDebugScreen(
                 viewModel = reminderDebugViewModel

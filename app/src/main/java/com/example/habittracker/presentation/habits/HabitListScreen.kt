@@ -61,7 +61,8 @@ fun HabitListScreen(
     onHabitClick: (Long) -> Unit,
     onArchiveClick: () -> Unit,
     onStatisticsClick: () -> Unit,
-    onReminderDebugClick: () -> Unit
+    onReminderDebugClick: () -> Unit,
+    onSettingsClick: () -> Unit
 ) {
     val context = LocalContext.current
     val viewModel: HabitListViewModel = viewModel(
@@ -123,6 +124,15 @@ fun HabitListScreen(
                     ) {
                         Text("Отладка")
                     }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedButton(
+                    onClick = onSettingsClick,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Настройки")
                 }
             }
 
