@@ -27,6 +27,16 @@ class HabitReminderScheduler(
             return
         }
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            !alarmManager.canScheduleExactAlarms()
+        ) {
+            Log.e(
+                TAG,
+                "Exact alarm permission is not granted. Habit ID: ${habit.id}"
+            )
+            return
+        }
+
         val now = LocalDateTime.now()
         val today = now.toLocalDate()
 
@@ -95,8 +105,10 @@ class HabitReminderScheduler(
     }
 
     companion object {
-        const val ACTION_REMINDER = "com.example.habittracker.ACTION_REMINDER"
+        const val ACTION_REMINDER =
+            "com.example.habittracker.ACTION_REMINDER"
         const val EXTRA_HABIT_ID = "extra_habit_id"
+
         private const val TAG = "HabitReminderScheduler"
     }
 }
