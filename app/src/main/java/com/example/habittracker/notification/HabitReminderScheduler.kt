@@ -9,8 +9,8 @@ import android.net.Uri
 import android.os.Build
 import android.util.Log
 import com.example.habittracker.domain.model.Habit
+import com.example.habittracker.domain.usecase.calculateNextReminder
 import java.time.LocalDateTime
-import java.time.LocalTime
 import java.time.ZoneId
 
 class HabitReminderScheduler(
@@ -38,26 +38,13 @@ class HabitReminderScheduler(
         }
 
         val now = LocalDateTime.now()
-        val today = now.toLocalDate()
 
-        val reminderTime = LocalTime.of(
-            habit.reminderHour,
-            habit.reminderMinute
-        )
+        val nextReminder = calculateNextReminder(
+            habit = habit,
+            now = now
+        ) ?: return
 
-        val nextDate = (0L..7L)
-            .asSequence()
-            .map { today.plusDays(it) }
-            .firstOrNull { date ->
-                val dayMask = 1 shl (date.dayOfWeek.value - 1)
-                val isScheduled = (habit.daysOfWeekMask and dayMask) != 0
-
-                isScheduled &&
-                        LocalDateTime.of(date, reminderTime).isAfter(now)
-            } ?: return
-
-        val triggerAtMillis = nextDate
-            .atTime(reminderTime)
+        val triggerAtMillis = nextReminder
             .atZone(ZoneId.systemDefault())
             .toInstant()
             .toEpochMilli()
@@ -73,7 +60,7 @@ class HabitReminderScheduler(
 
             Log.d(
                 TAG,
-                "Exact alarm scheduled for habit ${habit.id} at $nextDate $reminderTime"
+                "Exact alarm scheduled for habit ${habit.id} at $nextReminder"
             )
         } catch (exception: SecurityException) {
             Log.e(TAG, "Failed to schedule exact alarm", exception)
