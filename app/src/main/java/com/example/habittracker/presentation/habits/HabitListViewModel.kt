@@ -121,12 +121,23 @@ class HabitListViewModel(
             try {
                 val today = LocalDate.now()
                 val isCompleted = habitId in _uiState.value.completedHabitIds
+                val newIsCompleted = !isCompleted
 
                 repository.setCompleted(
                     habitId = habitId,
                     date = today,
-                    isCompleted = !isCompleted
+                    isCompleted = newIsCompleted
                 )
+
+                val habit = repository.getHabitById(habitId)
+
+                if (habit != null) {
+                    reminderScheduler.scheduleNextReminder(
+                        habit = habit,
+                        skipToday = newIsCompleted
+                    )
+                }
+
             } catch (exception: Exception) {
                 _uiState.value = _uiState.value.copy(
                     error = exception.message ?: "Не удалось изменить выполнение"

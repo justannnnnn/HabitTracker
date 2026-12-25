@@ -14,7 +14,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import androidx.lifecycle.lifecycleScope
 import com.example.habittracker.ui.theme.HabitTrackerTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     private val pendingHabitId = mutableStateOf<Long?>(null)
@@ -32,20 +37,28 @@ class MainActivity : ComponentActivity() {
 
         handleHabitIntent(intent)
 
-        val repository = (application as HabitTrackerApplication)
-            .container
-            .habitRepository
+        val container = (application as HabitTrackerApplication).container
+        val repository = container.habitRepository
+
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                val habits = container.habitRepository
+                    .observeActiveHabits()
+                    .first()
+
+                container.reminderScheduler.rescheduleAllReminders(habits)
+                container.reminderScheduler.scheduleDailySummary()
+            }
+        }
 
         setContent {
-            HabitTrackerTheme {
-                HabitTrackerApp(
-                    repository = repository,
-                    openHabitId = pendingHabitId.value,
-                    onHabitIntentHandled = {
-                        pendingHabitId.value = null
-                    }
-                )
-            }
+            HabitTrackerApp(
+                repository = repository,
+                openHabitId = pendingHabitId.value,
+                onHabitIntentHandled = {
+                    pendingHabitId.value = null
+                }
+            )
         }
 
         requestNotificationPermission()

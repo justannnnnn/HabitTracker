@@ -13,6 +13,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.habittracker.domain.repository.HabitRepository
 import com.example.habittracker.presentation.archive.ArchivedHabitsScreen
+import com.example.habittracker.presentation.archive.ArchivedHabitsViewModel
 import com.example.habittracker.presentation.habit_detailed.HabitDetailScreen
 import com.example.habittracker.presentation.habits.HabitListScreen
 import com.example.habittracker.presentation.reminders.ReminderDebugScreen
@@ -84,8 +85,30 @@ fun HabitTrackerApp(
         }
 
         composable("archive") {
+            val context = LocalContext.current
+            val application =
+                context.applicationContext as HabitTrackerApplication
+
+            val archiveViewModel: ArchivedHabitsViewModel = viewModel(
+                factory = object : ViewModelProvider.Factory {
+                    override fun <T : ViewModel> create(
+                        modelClass: Class<T>
+                    ): T {
+                        if (modelClass.isAssignableFrom(ArchivedHabitsViewModel::class.java)) {
+                            @Suppress("UNCHECKED_CAST")
+                            return ArchivedHabitsViewModel(
+                                repository = repository,
+                                reminderScheduler = application.container.reminderScheduler
+                            ) as T
+                        }
+
+                        throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+                    }
+                }
+            )
+
             ArchivedHabitsScreen(
-                repository = repository,
+                viewModel = archiveViewModel,
                 onBack = {
                     navController.popBackStack()
                 }

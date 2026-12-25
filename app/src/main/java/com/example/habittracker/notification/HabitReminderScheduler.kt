@@ -25,7 +25,10 @@ class HabitReminderScheduler(
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
     @SuppressLint("ScheduleExactAlarm")
-    suspend fun scheduleNextReminder(habit: Habit) {
+    suspend fun scheduleNextReminder(
+        habit: Habit,
+        skipToday: Boolean = false
+    ) {
         cancelReminder(habit.id)
 
         if (habit.isArchived || habit.daysOfWeekMask == 0) return
@@ -36,7 +39,8 @@ class HabitReminderScheduler(
 
         val nextReminder = calculateNextReminder(
             habit = habit,
-            now = now
+            now = now,
+            skipToday = skipToday
         ) ?: return
 
         val adjustedReminder = moveOutOfQuietHours(
